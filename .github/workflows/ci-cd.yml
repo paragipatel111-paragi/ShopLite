@@ -1,0 +1,89 @@
+
+name: ShopLite Orders API CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orders-api-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r app/requirements.txt
+          pip install -r app/requirements-dev.txt
+
+      - name: Unit tests
+        working-directory: app
+        run: pytest -v
+
+      - name: Docker build
+        run: docker build -t orders-api:${{ github.sha }} .
+
+      - name: Image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: orders-api:${{ github.sha }}
+          severity: CRITICAL
+          exit-code: "1"
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.6
+
+      - name: Terraform format
+        run: terraform fmt -check -recursive infra/terraform
+
+      - name: Terraform validation
+        working-directory: infra/terraform/environments/dev
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Kubernetes
+        run: kubectl kustomize k8s/overlays/dev
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: [test, terraform, kubernetes]
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build immutable image
+        run: |
+          docker build -t orders-api:${{ github.sha }} .
+
+      - name: Deployment placeholder
+        run: |
+          echo "Authenticate to registry using OIDC"
+          echo "Push image orders-api:${{ github.sha }}"
+          echo "Deploy same image to dev Kubernetes cluster"
+          echo "Run smoke tests"

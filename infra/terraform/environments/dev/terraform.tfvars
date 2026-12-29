@@ -1,0 +1,15 @@
+env                  = "dev"
+region               = "ap-south-1"
+localstack_enabled   = true
+localstack_endpoint  = "http://localhost:4566"
+vpc_cidr             = "10.0.0.0/16"
+azs                  = ["ap-south-1a", "ap-south-1b"]
+public_subnet_cidrs  = ["10.0.1.0/24", "10.0.2.0/24"]
+private_subnet_cidrs = ["10.0.11.0/24", "10.0.12.0/24"]
+single_nat_gateway   = true
+node_instance_types  = ["t3.small"]
+node_desired_size    = 2
+node_min_size        = 2
+node_max_size        = 3
+db_instance_class    = "db.t3.micro"
+db_allocated_storage = 20
